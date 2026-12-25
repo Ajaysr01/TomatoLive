@@ -65,6 +65,38 @@ python scripts/simulate.py --base-url http://localhost:8000 --riders 100 --order
 
 ## API Contract & Test Hooks
 
+### Authentication & Authorization (Important)
+
+Tomato Live uses **stateless JWT Bearer tokens** with 4 roles: `customer`, `restaurant`, `rider`, and `admin`.
+
+#### 1. How to get a token
+- **For testing / evaluation:** Call `POST /api/eval/actors` — it returns `riders`, `restaurants`, and `customers`, each with its own `id` and `token`.
+- **For regular registration:** Call `POST /api/auth/register` (with `role`: `"customer"`, `"restaurant"`, `"rider"`, or `"admin"`) or `POST /api/auth/login` — copy `access_token` from the response.
+
+#### 2. How to authorize in Swagger UI (`/docs`)
+1. Click the green **Authorize** button at the top right of `/docs`.
+2. Paste **only the raw JWT token** (do **not** type `Bearer ` and do **not** include quotes).
+3. Click **Authorize → Close**. Swagger automatically attaches `Authorization: Bearer <token>` to every protected request.
+
+#### 3. How to authorize via `curl` / automated tests
+Send the standard Bearer header:
+```bash
+curl -H "Authorization: Bearer <your-token>" https://<host>/api/orders/<order-id>
+```
+*(For browser `EventSource` clients connecting to `GET /api/orders/:id/track`, `?token=<your-token>` is also supported as a fallback.)*
+
+#### 4. Role permissions summary
+| Role | Allowed actions |
+|---|---|
+| `customer` | Create orders (`POST /api/orders`), view/track/ask support for **own** orders, cancel **own** `PLACED`/`ACCEPTED` orders |
+| `restaurant` | View/track/ask support for **own** restaurant's orders, move `ACCEPTED → READY` (or cancel before pickup) |
+| `rider` | Update **own** location, list/accept **own** offers, mark assigned orders `PICKED_UP → DELIVERED`, view/track/ask support for **assigned** orders |
+| `admin` | Access all orders, delay analytics (`GET /api/ops/delays`), and support queries |
+
+> **Notes:**
+> - `Idempotency-Key` on `POST /api/orders` is **client-generated** — pass any unique string (e.g., a UUID like `order-001`). Replaying the same key with the same body returns the original order (`200`); reusing it with a different body returns `409 IDEMPOTENCY_CONFLICT`.
+> - Coordinates use Redis GEO (Web Mercator projection), so valid latitude is **`[-85.0, 85.0]`** and longitude is **`[-180.0, 180.0]`** (e.g., `lat: 12.9716, lng: 77.5946`).
+
 ### Standard Error Format
 Every 4xx/5xx error returns:
 ```json

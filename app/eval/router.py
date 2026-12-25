@@ -17,16 +17,16 @@ router = APIRouter(prefix="/api/eval", tags=["eval"])
 
 
 class NearLocation(BaseModel):
-    lat: float = Field(ge=-90, le=90)
-    lng: float = Field(ge=-180, le=180)
+    lat: float = Field(ge=-85.0, le=85.0, examples=[12.9716])
+    lng: float = Field(ge=-180.0, le=180.0, examples=[77.5946])
 
 
 class EvalActorsRequest(BaseModel):
-    riders: int = Field(default=0, ge=0, le=500)
-    restaurants: int = Field(default=0, ge=0, le=200)
-    customers: int = Field(default=0, ge=0, le=500)
+    riders: int = Field(default=0, ge=0, le=500, examples=[10])
+    restaurants: int = Field(default=0, ge=0, le=200, examples=[3])
+    customers: int = Field(default=0, ge=0, le=500, examples=[5])
     near: NearLocation
-    rider_capacity: int = Field(default=2, ge=1, le=10)
+    rider_capacity: int = Field(default=2, ge=1, le=10, examples=[2])
 
 
 class EvalRider(BaseModel):
@@ -72,9 +72,9 @@ async def create_eval_actors(
         db.add(user)
         await db.flush()
 
-        # Small deterministic offset near the target coordinate
-        lat = payload.near.lat + ((i % 10) - 5) * 0.0008
-        lng = payload.near.lng + (((i // 10) % 10) - 5) * 0.0008
+        # Small deterministic offset near the target coordinate, clamped to Redis GEO bounds
+        lat = max(-85.0, min(85.0, payload.near.lat + ((i % 10) - 5) * 0.0008))
+        lng = max(-179.99, min(179.99, payload.near.lng + (((i // 10) % 10) - 5) * 0.0008))
         rider = Rider(
             user_id=user.id,
             capacity=payload.rider_capacity,

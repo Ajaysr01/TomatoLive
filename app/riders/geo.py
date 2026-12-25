@@ -11,9 +11,22 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import get_settings
 from app.db.models import Rider
 from app.db.redis import get_redis
+from app.errors import AppError
 
 RIDERS_GEO_KEY = "riders:geo"
 RIDERS_SEEN_KEY = "riders:seen"
+# Redis GEOADD uses Web Mercator projection; valid lat is [-85.05112878, 85.05112878]
+MAX_REDIS_LAT = 85.05112878
+
+
+def _validate_geo_coords(lat: float, lng: float) -> None:
+    if not (-MAX_REDIS_LAT <= lat <= MAX_REDIS_LAT) or not (-180.0 <= lng <= 180.0):
+        raise AppError(
+            "INVALID_COORDINATES",
+            f"Latitude must be within [{-MAX_REDIS_LAT}, {MAX_REDIS_LAT}] and "
+            "longitude within [-180, 180]",
+            422,
+        )
 
 
 async def record_rider_location(
@@ -24,6 +37,7 @@ async def record_rider_location(
     timestamp: float | None = None,
 ) -> float:
     """Write rider coordinates (Redis GEO) and heartbeat (ZSET) in one pipeline."""
+    _validate_geo_coords(lat, lng)
     ts = timestamp if timestamp is not None else time.time()
     redis = get_redis()
     pipe = redis.pipeline(transaction=False)

@@ -65,6 +65,39 @@ def create_app() -> FastAPI:
     register_exception_handlers(app)
     app.add_middleware(RateLimitMiddleware)
 
+    @app.get("/", tags=["system"])
+    async def root() -> dict:
+        return {
+            "service": "Tomato Live API",
+            "version": "0.1.0",
+            "description": "Order dispatch and live tracking backend.",
+            "links": {
+                "docs": "/docs",
+                "redoc": "/redoc",
+                "openapi": "/openapi.json",
+                "health": "/health",
+            },
+            "endpoints": {
+                "eval_actors": "POST /api/eval/actors",
+                "register": "POST /api/auth/register",
+                "login": "POST /api/auth/login",
+                "create_order": "POST /api/orders (requires Authorization + Idempotency-Key)",
+                "get_order": "GET /api/orders/{order_id}",
+                "update_status": "POST /api/orders/{order_id}/status",
+                "track_sse": "GET /api/orders/{order_id}/track",
+                "rider_location": "POST /api/riders/{rider_id}/location",
+                "rider_offers": "GET /api/riders/{rider_id}/offers",
+                "accept_offer": "POST /api/riders/{rider_id}/offers/{offer_id}/accept",
+                "payment_webhook": "POST /api/payments/webhook",
+                "ai_support": "POST /api/support/ask",
+                "ops_delays": "GET /api/ops/delays (admin)",
+            },
+            "auth_tip": (
+                "Open /docs, call POST /api/eval/actors (or /api/auth/login), then click the "
+                "green 'Authorize' button and paste the raw JWT token (without 'Bearer ')."
+            ),
+        }
+
     @app.get("/health", tags=["system"])
     async def health() -> dict[str, str]:
         db_status = "ok"

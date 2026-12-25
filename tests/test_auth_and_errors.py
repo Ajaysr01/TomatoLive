@@ -8,6 +8,10 @@ from httpx import AsyncClient
 
 @pytest.mark.asyncio
 async def test_health_and_openapi(client: AsyncClient) -> None:
+    root = await client.get("/")
+    assert root.status_code == 200
+    assert root.json()["links"]["docs"] == "/docs"
+
     res = await client.get("/health")
     assert res.status_code == 200
     body = res.json()

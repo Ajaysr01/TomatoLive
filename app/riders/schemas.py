@@ -8,8 +8,8 @@ from pydantic import BaseModel, Field
 
 
 class RiderLocationUpdate(BaseModel):
-    lat: float = Field(ge=-90, le=90)
-    lng: float = Field(ge=-180, le=180)
+    lat: float = Field(ge=-85.0, le=85.0, examples=[12.9716])
+    lng: float = Field(ge=-180.0, le=180.0, examples=[77.5946])
     timestamp: float | None = None
 
 

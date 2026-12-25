@@ -22,9 +22,9 @@ class RegisterRequest(BaseModel):
     role: UserRole
     name: str = Field(default="", max_length=120)
     # Optional fields for restaurant / rider registration
-    lat: float | None = Field(default=None, ge=-90, le=90)
-    lng: float | None = Field(default=None, ge=-180, le=180)
-    capacity: int = Field(default=2, ge=1, le=10)
+    lat: float | None = Field(default=None, ge=-85.0, le=85.0, examples=[12.9716])
+    lng: float | None = Field(default=None, ge=-180.0, le=180.0, examples=[77.5946])
+    capacity: int = Field(default=2, ge=1, le=10, examples=[2])
 
 
 class LoginRequest(BaseModel):

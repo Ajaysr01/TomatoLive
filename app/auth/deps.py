@@ -5,11 +5,14 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from fastapi import Depends, Header, Query
+from fastapi import Depends, Query
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.auth.jwt import decode_access_token
 from app.db.models import UserRole
 from app.errors import AppError
+
+bearer_scheme = HTTPBearer(auto_error=False)
 
 
 @dataclass(frozen=True)
@@ -20,20 +23,14 @@ class CurrentUser:
     restaurant_id: str | None = None
 
 
-def _extract_bearer_token(authorization: str | None) -> str:
-    if not authorization:
-        raise AppError("UNAUTHORIZED", "Missing Authorization header", 401)
-    parts = authorization.split(" ", 1)
-    if len(parts) != 2 or parts[0].lower() != "bearer" or not parts[1].strip():
-        raise AppError("UNAUTHORIZED", "Authorization header must be 'Bearer <token>'", 401)
-    return parts[1].strip()
-
-
 async def get_current_user(
-    authorization: str | None = Header(default=None, alias="Authorization"),
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
 ) -> CurrentUser:
-    token = _extract_bearer_token(authorization)
-    payload = decode_access_token(token)
+    if credentials is None or not credentials.credentials:
+        raise AppError("UNAUTHORIZED", "Missing Authorization header", 401)
+    if credentials.scheme.lower() != "bearer":
+        raise AppError("UNAUTHORIZED", "Authorization header must be 'Bearer <token>'", 401)
+    payload = decode_access_token(credentials.credentials.strip())
     return CurrentUser(
         user_id=str(payload["sub"]),
         role=str(payload["role"]),
@@ -43,11 +40,14 @@ async def get_current_user(
 
 
 async def get_current_user_sse(
-    authorization: str | None = Header(default=None, alias="Authorization"),
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
     token: str | None = Query(default=None),
 ) -> CurrentUser:
     """Support Bearer header (primary) or ?token= fallback for browser EventSource."""
-    raw_token = _extract_bearer_token(authorization) if authorization else token
+    if credentials is not None and credentials.credentials:
+        raw_token = credentials.credentials.strip()
+    else:
+        raw_token = token
     if not raw_token:
         raise AppError("UNAUTHORIZED", "Missing authentication token", 401)
     payload = decode_access_token(raw_token)

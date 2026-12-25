@@ -19,9 +19,9 @@ class OrderItem(BaseModel):
 class CreateOrderRequest(BaseModel):
     restaurant_id: str = Field(min_length=1, max_length=64)
     items: list[OrderItem] = Field(default_factory=list)
-    total: float | None = Field(default=None, gt=0)
-    delivery_lat: float | None = Field(default=None, ge=-90, le=90)
-    delivery_lng: float | None = Field(default=None, ge=-180, le=180)
+    total: float | None = Field(default=None, gt=0, examples=[250.0])
+    delivery_lat: float | None = Field(default=None, ge=-85.0, le=85.0, examples=[12.9816])
+    delivery_lng: float | None = Field(default=None, ge=-180.0, le=180.0, examples=[77.6046])
 
 
 class UpdateOrderStatusRequest(BaseModel):

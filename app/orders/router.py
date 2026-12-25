@@ -24,7 +24,12 @@ router = APIRouter(prefix="/api/orders", tags=["orders"])
 async def create_order(
     payload: CreateOrderRequest,
     response: Response,
-    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+    idempotency_key: str | None = Header(
+        default=None,
+        alias="Idempotency-Key",
+        description="Client-generated unique string (e.g. a UUID) to prevent duplicate orders.",
+        examples=["order-001"],
+    ),
     user: CurrentUser = Depends(require_roles(UserRole.CUSTOMER)),
     db: AsyncSession = Depends(get_db),
 ) -> OrderResponse:
